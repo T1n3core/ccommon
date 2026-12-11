@@ -16,6 +16,12 @@ typedef struct {                                    \
     };                                              \
 } result_##NAME;
 
+#define DEFINE_RESULT_VOID(NAME, ERROR_TYPE) \
+typedef struct {                             \
+    bool is_ok;                              \
+    ERROR_TYPE error;                        \
+} result_void_##NAME;
+
 #ifdef __cplusplus
 }
 #endif
