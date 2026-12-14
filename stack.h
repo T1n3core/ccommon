@@ -77,9 +77,7 @@ option_int stack_int_pop(stack_int *stack) {
     if (stack->size == 0)
         return (option_int){false, 0};
 
-    int element = stack->data[stack->size - 1];
-    stack->data[stack->size - 1] = 0;
-    stack->size--;
+    int element = stack->data[--stack->size];
 
     return (option_int){true, element};
 }
