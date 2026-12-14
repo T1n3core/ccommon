@@ -31,7 +31,7 @@ DEFINE_OPTION(int, int)
 DEFINE_RESULT(stack_int, stack_int, stack_error)
 DEFINE_RESULT_VOID(stack_error, stack_error)
 
-result_stack_int stack_int_create() {
+static inline result_stack_int stack_int_create() {
     int *data = malloc(STACK_DEFAULT_CAPACITY * sizeof(int));
     if (!data)
         return (result_stack_int){false, {ALLOCATION}};
@@ -39,7 +39,7 @@ result_stack_int stack_int_create() {
     return (result_stack_int){true, {(stack_int){data, 0, STACK_DEFAULT_CAPACITY}}};
 }
 
-result_void_stack_error stack_int_resize(stack_int *stack) {
+static inline result_void_stack_error stack_int_resize(stack_int *stack) {
     if (stack->capacity > SIZE_MAX / (STACK_DEFAULT_RESIZE_FACTOR * sizeof(int)))
         return (result_void_stack_error){false, {OVERFLOW}};
 
@@ -53,7 +53,7 @@ result_void_stack_error stack_int_resize(stack_int *stack) {
     return (result_void_stack_error){true};
 }
 
-result_void_stack_error stack_int_push(stack_int *stack, int element) {
+static inline result_void_stack_error stack_int_push(stack_int *stack, int element) {
     if (stack->capacity == stack->size) {
         result_void_stack_error err = stack_int_resize(stack);
         if (!err.is_ok)
@@ -66,14 +66,14 @@ result_void_stack_error stack_int_push(stack_int *stack, int element) {
     return (result_void_stack_error){true};
 }
 
-option_int stack_int_peek(const stack_int *stack) {
+static inline option_int stack_int_peek(const stack_int *stack) {
     if (stack->size == 0)
         return (option_int){false, 0};
 
     return (option_int){true, stack->data[stack->size - 1]};
 }
 
-option_int stack_int_pop(stack_int *stack) {
+static inline option_int stack_int_pop(stack_int *stack) {
     if (stack->size == 0)
         return (option_int){false, 0};
 
@@ -82,7 +82,7 @@ option_int stack_int_pop(stack_int *stack) {
     return (option_int){true, element};
 }
 
-void stack_int_destroy(stack_int *stack) {
+static inline void stack_int_destroy(stack_int *stack) {
     free(stack->data);
     stack->data = NULL;
     stack->size = 0;
