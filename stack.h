@@ -19,109 +19,135 @@ typedef enum {
 	STACK_ERROR_OVERFLOW
 } stack_error;
 
-typedef struct {
-	int *data;
-	size_t size;
-	size_t capacity;
-} stack_int;
-
-DEFINE_OPTION(int, int)
-DEFINE_RESULT(stack_int, stack_int, stack_error)
 DEFINE_RESULT_VOID(stack_error, stack_error)
 
-static inline result_stack_int stack_int_create() {
-	int *data = (int *)malloc(STACK_STARTING_CAPACITY * sizeof(int));
-	if (!data)
-		return RESULT_ERR(result_stack_int, STACK_ERROR_ALLOCATION);
-
-	return RESULT_OK(result_stack_int, ((stack_int){data, 0, STACK_STARTING_CAPACITY}));
-}
-
-static inline result_void_stack_error stack_int_resize(stack_int *stack) {
-	if (stack->capacity > SIZE_MAX / STACK_RESIZE_FACTOR)
-		return RESULT_VOID_ERR(result_void_stack_error, STACK_ERROR_OVERFLOW);
-
-	size_t new_capacity = stack->capacity * STACK_RESIZE_FACTOR;
-	if (new_capacity > SIZE_MAX / sizeof(int))
-		return RESULT_VOID_ERR(result_void_stack_error, STACK_ERROR_OVERFLOW);
-
-	int *data = (int *)realloc(stack->data, new_capacity * sizeof(int));
-	if (!data)
-		return RESULT_VOID_ERR(result_void_stack_error, STACK_ERROR_ALLOCATION);
-
-	stack->data = data;
-	stack->capacity = new_capacity;
-
-	return RESULT_VOID_OK(result_void_stack_error);
-}
-
-static inline result_void_stack_error stack_int_reserve(stack_int *stack, size_t new_capacity) {
-	if (new_capacity <= stack->capacity)
-		return RESULT_VOID_OK(result_void_stack_error);
-
-	if (new_capacity > SIZE_MAX / sizeof(int))
-		return RESULT_VOID_ERR(result_void_stack_error, STACK_ERROR_OVERFLOW);
-
-	int *data = (int *)realloc(stack->data, new_capacity * sizeof(int));
-	if (!data)
-		return RESULT_VOID_ERR(result_void_stack_error, STACK_ERROR_ALLOCATION);
-
-	stack->data = data;
-	stack->capacity = new_capacity;
-
-	return RESULT_VOID_OK(result_void_stack_error);
-}
-
-static inline result_void_stack_error stack_int_shrink(stack_int *stack) {
-	size_t new_capacity = stack->size;
-
-	int *data = (int *)realloc(stack->data, new_capacity * sizeof(int));
-	if (!data)
-		return RESULT_VOID_ERR(result_void_stack_error, STACK_ERROR_ALLOCATION);
-
-	stack->data = data;
-	stack->capacity = new_capacity;
-
-	return RESULT_VOID_OK(result_void_stack_error);
-}
-
-static inline result_void_stack_error stack_int_push(stack_int *stack, int element) {
-	if (stack->capacity <= stack->size) {
-		result_void_stack_error err = stack_int_resize(stack);
-		if (!err.is_ok)
-			return err;
+/**
+ * @brief Defines a typed dynamic stack implementation.
+ *
+ * Generates a stack structure and all associated stack operations.
+ *
+ * Generated functions:
+ * - stack_NAME_create()
+ * - stack_NAME_destroy()
+ * - stack_NAME_resize()
+ * - stack_NAME_reserve()
+ * - stack_NAME_shrink()
+ * - stack_NAME_push()
+ * - stack_NAME_peek()
+ * - stack_NAME_pop()
+ * - stack_NAME_clear()
+ *
+ * @param NAME Identifier used for the generated type and function names.
+ * @param T Element type.
+ *
+ * @note The generated resize function is intended for internal use.
+ */
+#define STACK_DEFINE(NAME, T)                                                                                          \
+	typedef struct {                                                                                                   \
+		T *data;                                                                                                       \
+		size_t size;                                                                                                   \
+		size_t capacity;                                                                                               \
+	} stack_##NAME;                                                                                                    \
+                                                                                                                       \
+	DEFINE_OPTION(T, NAME)                                                                                             \
+	DEFINE_RESULT(stack_##NAME, stack_##NAME, stack_error)                                                             \
+                                                                                                                       \
+	static inline result_stack_##NAME stack_##NAME##_create(void) {                                                    \
+		T *data = (T *)malloc(STACK_STARTING_CAPACITY * sizeof(T));                                                    \
+		if (!data)                                                                                                     \
+			return RESULT_ERR(result_stack_##NAME, STACK_ERROR_ALLOCATION);                                            \
+                                                                                                                       \
+		return RESULT_OK(result_stack_##NAME, ((stack_##NAME){data, 0, STACK_STARTING_CAPACITY}));                     \
+	}                                                                                                                  \
+                                                                                                                       \
+	static inline void stack_##NAME##_destroy(stack_##NAME *stack) {                                                   \
+		free(stack->data);                                                                                             \
+		stack->data = NULL;                                                                                            \
+		stack->size = 0;                                                                                               \
+		stack->capacity = 0;                                                                                           \
+	}                                                                                                                  \
+                                                                                                                       \
+	static inline result_void_stack_error stack_##NAME##_resize(stack_##NAME *stack) {                                 \
+		if (stack->capacity > SIZE_MAX / STACK_RESIZE_FACTOR)                                                          \
+			return RESULT_VOID_ERR(result_void_stack_error, STACK_ERROR_OVERFLOW);                                     \
+                                                                                                                       \
+		size_t new_capacity = stack->capacity * STACK_RESIZE_FACTOR;                                                   \
+		if (new_capacity > SIZE_MAX / sizeof(T))                                                                       \
+			return RESULT_VOID_ERR(result_void_stack_error, STACK_ERROR_OVERFLOW);                                     \
+                                                                                                                       \
+		T *data = (T *)realloc(stack->data, new_capacity * sizeof(T));                                                 \
+		if (!data)                                                                                                     \
+			return RESULT_VOID_ERR(result_void_stack_error, STACK_ERROR_ALLOCATION);                                   \
+                                                                                                                       \
+		stack->data = data;                                                                                            \
+		stack->capacity = new_capacity;                                                                                \
+                                                                                                                       \
+		return RESULT_VOID_OK(result_void_stack_error);                                                                \
+	}                                                                                                                  \
+                                                                                                                       \
+	static inline result_void_stack_error stack_##NAME##_reserve(stack_##NAME *stack, size_t new_capacity) {           \
+		if (new_capacity <= stack->capacity)                                                                           \
+			return RESULT_VOID_OK(result_void_stack_error);                                                            \
+                                                                                                                       \
+		if (new_capacity > SIZE_MAX / sizeof(T))                                                                       \
+			return RESULT_VOID_ERR(result_void_stack_error, STACK_ERROR_OVERFLOW);                                     \
+                                                                                                                       \
+		T *data = (T *)realloc(stack->data, new_capacity * sizeof(T));                                                 \
+		if (!data)                                                                                                     \
+			return RESULT_VOID_ERR(result_void_stack_error, STACK_ERROR_ALLOCATION);                                   \
+                                                                                                                       \
+		stack->data = data;                                                                                            \
+		stack->capacity = new_capacity;                                                                                \
+                                                                                                                       \
+		return RESULT_VOID_OK(result_void_stack_error);                                                                \
+	}                                                                                                                  \
+                                                                                                                       \
+	static inline result_void_stack_error stack_##NAME##_shrink(stack_##NAME *stack) {                                 \
+		if (stack->size == 0) {                                                                                        \
+			stack_##NAME##_destroy(stack);                                                                             \
+			return RESULT_VOID_OK(result_void_stack_error);                                                            \
+		}                                                                                                              \
+                                                                                                                       \
+		T *data = (T *)realloc(stack->data, stack->size * sizeof(T));                                                  \
+		if (!data)                                                                                                     \
+			return RESULT_VOID_ERR(result_void_stack_error, STACK_ERROR_ALLOCATION);                                   \
+                                                                                                                       \
+		stack->data = data;                                                                                            \
+		stack->capacity = stack->size;                                                                                 \
+                                                                                                                       \
+		return RESULT_VOID_OK(result_void_stack_error);                                                                \
+	}                                                                                                                  \
+                                                                                                                       \
+	static inline result_void_stack_error stack_##NAME##_push(stack_##NAME *stack, T element) {                        \
+		if (stack->capacity <= stack->size) {                                                                          \
+			result_void_stack_error err = stack_##NAME##_resize(stack);                                                \
+			if (!err.is_ok)                                                                                            \
+				return err;                                                                                            \
+		}                                                                                                              \
+                                                                                                                       \
+		stack->data[stack->size] = element;                                                                            \
+		stack->size++;                                                                                                 \
+                                                                                                                       \
+		return RESULT_VOID_OK(result_void_stack_error);                                                                \
+	}                                                                                                                  \
+                                                                                                                       \
+	static inline option_##NAME stack_##NAME##_peek(const stack_##NAME *stack) {                                       \
+		if (stack->size == 0)                                                                                          \
+			return OPTION_NONE(option_##NAME);                                                                         \
+                                                                                                                       \
+		return OPTION_SOME(option_##NAME, stack->data[stack->size - 1]);                                               \
+	}                                                                                                                  \
+                                                                                                                       \
+	static inline option_##NAME stack_##NAME##_pop(stack_##NAME *stack) {                                              \
+		if (stack->size == 0)                                                                                          \
+			return OPTION_NONE(option_##NAME);                                                                         \
+                                                                                                                       \
+		return OPTION_SOME(option_##NAME, stack->data[--stack->size]);                                                 \
+	}                                                                                                                  \
+                                                                                                                       \
+	static inline void stack_##NAME##_clear(stack_##NAME *stack) {                                                     \
+		stack->size = 0;                                                                                               \
 	}
-
-	stack->data[stack->size] = element;
-	stack->size++;
-
-	return RESULT_VOID_OK(result_void_stack_error);
-}
-
-static inline option_int stack_int_peek(const stack_int *stack) {
-	if (stack->size == 0)
-		return OPTION_NONE(option_int);
-
-	return OPTION_SOME(option_int, stack->data[stack->size - 1]);
-}
-
-static inline option_int stack_int_pop(stack_int *stack) {
-	if (stack->size == 0)
-		return OPTION_NONE(option_int);
-
-	return OPTION_SOME(option_int, stack->data[--stack->size]);
-}
-
-static inline void stack_int_clear(stack_int *stack) {
-	stack->size = 0;
-}
-
-static inline void stack_int_destroy(stack_int *stack) {
-	free(stack->data);
-	stack->data = NULL;
-	stack->size = 0;
-	stack->capacity = 0;
-}
 
 #ifdef __cplusplus
 }
