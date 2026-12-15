@@ -1,37 +1,55 @@
-#CCOMMON - COMMON LANGUAGE FEATURES LIBRARY FOR C
-Includes features such as error handling wrappers and generic common data structures.
-*WIP*
+# CCOMMON
+### Common Language Features Library for C
 
-##WORKING FEATURES
+A collection of common language features and utilities for C, including error-handling wrappers and generic data structures.
 
-###OPTION 
-A wrapper for possibly missing returns, located in option.h.
-Works as a reminder to do a missing value check instead of returning null and forgetting a null check.
+**Status:** Work in Progress
 
-Usage:
-- use DEFINE_OPTION(NAME, T) to define an option type, the type will be called option_NAME, T is the type you wish to wrap
-- check if the value is present with the boolean option_NAME.is_present
-- retrieve the value from option_NAME.value
-- use the constructor macro OPTION_SOME(T, VALUE) to construct an option with a value
-- use the constructor macro OPTION_NONE(T) to construct an option with no value
+---
 
-###RESULT
-A wrapper for returns that might produce an error, located in result.h.
-Contains either the value or an error.
+## Working Features
 
-Usage:
-- use DEFINE_RESULT(NAME, V, E) to define a result type, the type will be called result_NAME, V is the value type, E is the error type
-- use DEFINE_RESULT_VOID(NAME, E) to define a result with no value type, basically an option of an error
-- check if the value is ok with the boolean result_NAME.is_ok
-- retrieve the value with result_NAME.data.value
-- retrieve the error value with result_NAME.data.error
+### 1. Option
 
-###STACK
+A wrapper for potentially missing values, located in `option.h`.
 
-##WORK IN PROGRESS
+Provides an explicit way to represent optional values, encouraging callers to check whether a value is present before accessing it instead of relying on `NULL` checks.
 
-Data structures:
-- vector
-- queue
-- dequeue
-- list
+**Usage:**
+
+- `DEFINE_OPTION(NAME, T)` — Defines an option type named `option_NAME`, wrapping a value of type `T`.
+- `option_NAME.is_present` — Checks whether the option contains a value.
+- `option_NAME.value` — Retrieves the contained value.
+- `OPTION_SOME(T, VALUE)` — Constructs an option containing a value.
+- `OPTION_NONE(T)` — Constructs an empty option.
+
+### 2. Result
+
+A wrapper for operations that can produce an error, located in `result.h`.
+
+Contains either a successful value or an error, allowing functions to explicitly communicate failure without relying on global error state.
+
+**Usage:**
+
+- `DEFINE_RESULT(NAME, V, E)` — Defines a result type named `result_NAME`, containing either a value of type `V` or an error of type `E`.
+- `DEFINE_RESULT_VOID(NAME, E)` — Defines a result type without a success value, essentially representing success or an error.
+- `result_NAME.is_ok` — Checks whether the operation succeeded.
+- `result_NAME.data.value` — Retrieves the successful value.
+- `result_NAME.data.error` — Retrieves the error.
+
+### 3. Stack
+
+*Documentation and implementation pending.*
+
+---
+
+## Work in Progress
+
+### Data Structures
+
+Planned implementations:
+
+- [ ] Vector
+- [ ] Queue
+- [ ] Deque
+- [ ] Linked List
