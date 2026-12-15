@@ -24,23 +24,182 @@ DEFINE_RESULT_VOID(stack_error, stack_error)
 /**
  * @brief Defines a typed dynamic stack implementation.
  *
- * Generates a stack structure and all associated stack operations.
- *
- * Generated functions:
- * - stack_NAME_create()
- * - stack_NAME_destroy()
- * - stack_NAME_resize()
- * - stack_NAME_reserve()
- * - stack_NAME_shrink()
- * - stack_NAME_push()
- * - stack_NAME_peek()
- * - stack_NAME_pop()
- * - stack_NAME_clear()
+ * Generates a stack structure and its associated operations.
  *
  * @param NAME Identifier used for the generated type and function names.
- * @param T Element type.
+ * @param T Element type stored in the stack.
  *
- * @note The generated resize function is intended for internal use.
+ * @note All generated functions are static inline.
+ * @note The caller is responsible for managing the stack's lifetime.
+ */
+
+/**
+ * @fn result_stack_NAME stack_NAME_create(void)
+ * @brief Creates and initializes a new stack.
+ *
+ * Allocates an initial buffer capable of storing
+ * STACK_STARTING_CAPACITY elements.
+ *
+ * @return A result containing:
+ * - A newly initialized stack on success.
+ * - STACK_ERROR_ALLOCATION if memory allocation fails.
+ *
+ * @note The returned stack must eventually be released using
+ * stack_NAME_destroy().
+ * @note The caller must check the result before accessing its value.
+ */
+
+/**
+ * @fn void stack_NAME_destroy(stack_NAME *stack)
+ * @brief Destroys a stack and releases its allocated memory.
+ *
+ * Releases the stack's internal buffer and resets all its fields
+ * to zero or NULL.
+ *
+ * @param stack Pointer to the stack to destroy.
+ *
+ * @pre stack must not be NULL.
+ * @pre stack must be a valid, initialized stack.
+ *
+ * @warning Calling this function on an already destroyed stack is
+ * technically safe with respect to free(NULL), provided its fields
+ * have not subsequently been modified.
+ * @warning The stack must not be used after destruction.
+ */
+
+/**
+ * @fn result_void_stack_error stack_NAME_resize(stack_NAME *stack)
+ * @brief Doubles the stack's allocated capacity.
+ *
+ * Allocates a buffer with twice the current capacity while
+ * preserving existing elements.
+ *
+ * @param stack Pointer to the stack to resize.
+ *
+ * @return A result indicating success or one of the following errors:
+ * - STACK_ERROR_ALLOCATION if memory allocation fails.
+ * - STACK_ERROR_OVERFLOW if the requested capacity exceeds SIZE_MAX.
+ *
+ * @pre stack must not be NULL.
+ * @pre stack must be a valid, initialized stack.
+ *
+ * @note Intended for internal use by stack_NAME_push().
+ * @note On failure, the original allocation and stack state remain
+ * unchanged.
+ */
+
+/**
+ * @fn result_void_stack_error stack_NAME_reserve(stack_NAME *stack, size_t new_capacity)
+ * @brief Ensures that the stack has at least the requested capacity.
+ *
+ * Reallocates the internal buffer if new_capacity exceeds the
+ * current capacity. Existing elements are preserved.
+ *
+ * @param stack Pointer to the stack.
+ * @param new_capacity Minimum requested capacity, measured in elements.
+ *
+ * @return A result indicating success or one of the following errors:
+ * - STACK_ERROR_ALLOCATION if memory allocation fails.
+ * - STACK_ERROR_OVERFLOW if the requested allocation size overflows.
+ *
+ * @pre stack must not be NULL.
+ * @pre stack must be a valid, initialized stack.
+ *
+ * @note If new_capacity is less than or equal to the current capacity,
+ * no allocation is performed.
+ * @note A successful call does not change the stack's size.
+ */
+
+/**
+ * @fn result_void_stack_error stack_NAME_pack(stack_NAME *stack)
+ * @brief Reduces the allocated capacity to match the stack's size.
+ *
+ * Reallocates the internal buffer so that capacity equals size.
+ * If the stack is empty, its allocation is released entirely.
+ *
+ * @param stack Pointer to the stack to pack.
+ *
+ * @return A result indicating success or one of the following errors:
+ * - STACK_ERROR_ALLOCATION if memory reallocation fails.
+ *
+ * @pre stack must not be NULL.
+ * @pre stack must be a valid, initialized stack.
+ *
+ * @note A successful call guarantees capacity == size.
+ * @note On allocation failure, the original stack remains unchanged.
+ */
+
+/**
+ * @fn result_void_stack_error stack_NAME_push(stack_NAME *stack, T element)
+ * @brief Pushes an element onto the top of the stack.
+ *
+ * Appends element to the stack, increasing its size by one.
+ * Automatically doubles the capacity when the buffer is full.
+ *
+ * @param stack Pointer to the stack.
+ * @param element Element to append.
+ *
+ * @return A result indicating success or one of the following errors:
+ * - STACK_ERROR_ALLOCATION if growing the stack fails.
+ * - STACK_ERROR_OVERFLOW if the required capacity exceeds SIZE_MAX.
+ *
+ * @pre stack must not be NULL.
+ * @pre stack must be a valid, initialized stack.
+ *
+ * @note The element is copied into the stack by value.
+ * @note On failure, the stack's size and existing elements remain unchanged.
+ */
+
+/**
+ * @fn option_NAME stack_NAME_peek(const stack_NAME *stack)
+ * @brief Retrieves the top element without removing it.
+ *
+ * @param stack Pointer to the stack.
+ *
+ * @return An option containing:
+ * - The top element if the stack is not empty.
+ * - OPTION_NONE if the stack is empty.
+ *
+ * @pre stack must not be NULL.
+ * @pre stack must be a valid, initialized stack.
+ *
+ * @note The stack remains unchanged.
+ * @note The returned element is copied by value.
+ */
+
+/**
+ * @fn option_NAME stack_NAME_pop(stack_NAME *stack)
+ * @brief Removes and retrieves the top element.
+ *
+ * Decreases the stack's size by one and returns the previously
+ * stored top element.
+ *
+ * @param stack Pointer to the stack.
+ *
+ * @return An option containing:
+ * - The removed element if the stack is not empty.
+ * - OPTION_NONE if the stack is empty.
+ *
+ * @pre stack must not be NULL.
+ * @pre stack must be a valid, initialized stack.
+ *
+ * @note The allocated capacity is not reduced.
+ * @note The returned element is copied by value.
+ */
+
+/**
+ * @fn void stack_NAME_clear(stack_NAME *stack)
+ * @brief Removes all elements from the stack.
+ *
+ * Sets the stack's size to zero without releasing its allocated memory.
+ *
+ * @param stack Pointer to the stack.
+ *
+ * @pre stack must not be NULL.
+ * @pre stack must be a valid, initialized stack.
+ *
+ * @note The stack retains its current capacity.
+ * @note Existing element storage is not explicitly zeroed.
  */
 #define STACK_DEFINE(NAME, T)                                                                                          \
 	typedef struct {                                                                                                   \
