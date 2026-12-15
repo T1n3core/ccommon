@@ -102,7 +102,7 @@ DEFINE_RESULT_VOID(stack_error, stack_error)
 		return RESULT_VOID_OK(result_void_stack_error);                                                                \
 	}                                                                                                                  \
                                                                                                                        \
-	static inline result_void_stack_error stack_##NAME##_shrink(stack_##NAME *stack) {                                 \
+	static inline result_void_stack_error stack_##NAME##_pack(stack_##NAME *stack) {                                   \
 		if (stack->size == 0) {                                                                                        \
 			stack_##NAME##_destroy(stack);                                                                             \
 			return RESULT_VOID_OK(result_void_stack_error);                                                            \
@@ -125,8 +125,7 @@ DEFINE_RESULT_VOID(stack_error, stack_error)
 				return err;                                                                                            \
 		}                                                                                                              \
                                                                                                                        \
-		stack->data[stack->size] = element;                                                                            \
-		stack->size++;                                                                                                 \
+		stack->data[stack->size++] = element;                                                                          \
                                                                                                                        \
 		return RESULT_VOID_OK(result_void_stack_error);                                                                \
 	}                                                                                                                  \
