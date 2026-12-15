@@ -5,88 +5,93 @@
 extern "C" {
 #endif
 
-#include <stdlib.h>
-#include <stddef.h>
-#include <errno.h>
-#include <stdbool.h>
+// TODO: documentation
+// TODO: reserve() function
+// TODO: shrink() function
+// TODO: clear() function
+
 #include "option.h"
 #include "result.h"
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
 
-#define STACK_DEFAULT_CAPACITY 16
-#define STACK_DEFAULT_RESIZE_FACTOR 2
+#define STACK_STARTING_CAPACITY 16
+#define STACK_RESIZE_FACOTR 2
 
 typedef enum {
-    ALLOCATION,
-    OVERFLOW
+	STACK_ERROR_ALLOCATION,
+	STACK_ERROR_OVERFLOW
 } stack_error;
 
 typedef struct {
-    int *data;
-    size_t size;
-    size_t capacity;
+	int *data;
+	size_t size;
+	size_t capacity;
 } stack_int;
 
-DEFINE_OPTION(stack_int, stack_int)
 DEFINE_OPTION(int, int)
 DEFINE_RESULT(stack_int, stack_int, stack_error)
 DEFINE_RESULT_VOID(stack_error, stack_error)
 
 static inline result_stack_int stack_int_create() {
-    int *data = malloc(STACK_DEFAULT_CAPACITY * sizeof(int));
-    if (!data)
-        return (result_stack_int){false, {ALLOCATION}};
+	int *data = (int *)malloc(STACK_STARTING_CAPACITY * sizeof(int));
+	if (!data)
+		return RESULT_ERR(result_stack_int, STACK_ERROR_ALLOCATION);
 
-    return (result_stack_int){true, {(stack_int){data, 0, STACK_DEFAULT_CAPACITY}}};
+	return RESULT_OK(result_stack_int, ((stack_int){data, 0, STACK_STARTING_CAPACITY}));
 }
 
 static inline result_void_stack_error stack_int_resize(stack_int *stack) {
-    if (stack->capacity > SIZE_MAX / (STACK_DEFAULT_RESIZE_FACTOR * sizeof(int)))
-        return (result_void_stack_error){false, {OVERFLOW}};
+	if (stack->capacity > SIZE_MAX / STACK_RESIZE_FACOTR)
+		return RESULT_VOID_ERR(result_void_stack_error, STACK_ERROR_OVERFLOW);
 
-    int *data = realloc(stack->data, stack->capacity * STACK_DEFAULT_RESIZE_FACTOR * sizeof(int));
-    if (!data)
-        return (result_void_stack_error){false, {ALLOCATION}};
+	size_t new_capacity = stack->capacity * STACK_RESIZE_FACOTR;
+	if (new_capacity > SIZE_MAX / sizeof(int))
+		return RESULT_VOID_ERR(result_void_stack_error, STACK_ERROR_OVERFLOW);
 
-    stack->data = data;
-    stack->capacity *= STACK_DEFAULT_RESIZE_FACTOR;
+	int *data = (int *)realloc(stack->data, new_capacity * sizeof(int));
+	if (!data)
+		return RESULT_VOID_ERR(result_void_stack_error, STACK_ERROR_ALLOCATION);
 
-    return (result_void_stack_error){true};
+	stack->data = data;
+	stack->capacity = new_capacity;
+
+	return RESULT_VOID_OK(result_void_stack_error);
 }
 
 static inline result_void_stack_error stack_int_push(stack_int *stack, int element) {
-    if (stack->capacity == stack->size) {
-        result_void_stack_error err = stack_int_resize(stack);
-        if (!err.is_ok)
-            return err;
-    }
-    
-    stack->data[stack->size] = element;
-    stack->size++;
+	if (stack->capacity <= stack->size) {
+		result_void_stack_error err = stack_int_resize(stack);
+		if (!err.is_ok)
+			return err;
+	}
 
-    return (result_void_stack_error){true};
+	stack->data[stack->size] = element;
+	stack->size++;
+
+	return RESULT_VOID_OK(result_void_stack_error);
 }
 
 static inline option_int stack_int_peek(const stack_int *stack) {
-    if (stack->size == 0)
-        return (option_int){false, 0};
+	if (stack->size == 0)
+		return OPTION_NONE(option_int);
 
-    return (option_int){true, stack->data[stack->size - 1]};
+	return OPTION_SOME(option_int, stack->data[stack->size - 1]);
 }
 
 static inline option_int stack_int_pop(stack_int *stack) {
-    if (stack->size == 0)
-        return (option_int){false, 0};
+	if (stack->size == 0)
+		return OPTION_NONE(option_int);
 
-    int element = stack->data[--stack->size];
-
-    return (option_int){true, element};
+	return OPTION_SOME(option_int, stack->data[--stack->size]);
 }
 
 static inline void stack_int_destroy(stack_int *stack) {
-    free(stack->data);
-    stack->data = NULL;
-    stack->size = 0;
-    stack->capacity = 0;
+	free(stack->data);
+	stack->data = NULL;
+	stack->size = 0;
+	stack->capacity = 0;
 }
 
 #ifdef __cplusplus
