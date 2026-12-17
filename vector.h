@@ -276,7 +276,7 @@ DEFINE_RESULT_VOID(vector_error, vector_error)
  * @note The vector retains its current capacity.
  * @note Existing element storage is not explicitly zeroed.
  */
-#define DEFINE_VECTOR(NAME, T) \
+#define VECTOR_DEFINE(NAME, T) \
     typedef struct { \
         T *data; \
         size_t size; \
