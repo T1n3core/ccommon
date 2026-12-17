@@ -5,8 +5,6 @@
 extern "C" {
 #endif
 
-// TODO: remove()
-
 #include "option.h"
 #include "result.h"
 #include <stddef.h>
