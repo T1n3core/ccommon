@@ -10,6 +10,7 @@ extern "C" {
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define VECTOR_STARTING_CAPACITY 16
 #define VECTOR_RESIZE_FACTOR 2
@@ -153,7 +154,7 @@ static inline result_void_vector_error vector_int_insert(vector_int *vector, siz
 	return RESULT_VOID_OK(result_void_vector_error);
 }
 
-static inline void option_int remove(vector_int *vector, size_t index) {
+static inline option_int vector_int_remove(vector_int *vector, size_t index) {
 	if (index >= vector->size)
 		return OPTION_NONE(option_int);
 
@@ -161,8 +162,7 @@ static inline void option_int remove(vector_int *vector, size_t index) {
 		return vector_int_pop(vector);
 
 	int element = vector->data[index];
-	memmove(&vector->data[index], &vector->data[index + 1], (vector->size - index) * sizeof(int));
-	vector->size--;
+	memmove(&vector->data[index], &vector->data[index + 1], (--vector->size - index) * sizeof(int));
 
 	return OPTION_SOME(option_int, element);
 }
