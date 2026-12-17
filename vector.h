@@ -5,7 +5,6 @@
 extern "C" {
 #endif
 
-// TODO: insert()
 // TODO: remove()
 
 #include "option.h"
@@ -133,6 +132,41 @@ static inline result_void_vector_error vector_int_set(vector_int *vector, size_t
 	vector->data[index] = element;
 
 	return RESULT_VOID_OK(result_void_vector_error);
+}
+
+static inline result_void_vector_error vector_int_insert(vector_int *vector, size_t index, int element) {
+	if (index > vector->size)
+		return RESULT_VOID_ERR(result_void_vector_error, VECTOR_ERROR_INDEX_OOB);
+
+	if (index == vector->size)
+		return vector_int_push(vector, element);
+
+	if (vector->capacity <= vector->size) {
+		result_void_vector_error err = vector_int_resize(vector);
+		if (!err.is_ok)
+			return err;
+	}
+
+	memmove(&vector->data[index + 1], &vector->data[index], (vector->size - index) * sizeof(int));
+
+    vector->data[index] = element;
+    vector->size++;
+
+	return RESULT_VOID_OK(result_void_vector_error);
+}
+
+static inline void option_int remove(vector_int *vector, size_t index) {
+	if (index >= vector->size)
+		return OPTION_NONE(option_int);
+
+	if (index == vector->size - 1)
+		return vector_int_pop(vector);
+
+	int element = vector->data[index];
+	memmove(&vector->data[index], &vector->data[index + 1], (vector->size - index) * sizeof(int));
+	vector->size--;
+
+	return OPTION_SOME(option_int, element);
 }
 
 static inline void vector_int_clear(vector_int *vector) {
