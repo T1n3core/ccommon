@@ -1,126 +1,73 @@
-# CCOMMON
-### Common Language Features Library for C
+CCOMMON
 
-A collection of common language features and utilities for C, including error-handling wrappers and generic data structures. Note that this library is header only.
+Common Language Features Library for C
 
-**Status:** Work in Progress
+A header-only collection of common language features and utilities for C, including error handling and generic data structures.
 
----
-
-## Working Features
-
-### 1. Option
-
-A wrapper for potentially missing values, located in `option.h`.
-
-Provides an explicit way to represent optional values, encouraging callers to check whether a value is present before accessing it instead of relying on `NULL` checks.
-
-**Usage:**
-
-- `DEFINE_OPTION(NAME, T)` — Defines an option type named `option_NAME`, wrapping a value of type `T`.
-- `option_NAME.is_present` — Checks whether the option contains a value.
-- `option_NAME.value` — Retrieves the contained value.
-- `OPTION_SOME(T, VALUE)` — Constructs an option containing a value.
-- `OPTION_NONE(T)` — Constructs an empty option.
-
-### 2. Result
-
-A wrapper for operations that can produce an error, located in `result.h`.
-
-Contains either a successful value or an error, allowing functions to explicitly communicate failure without relying on global error state.
-
-**Usage:**
-
-- `DEFINE_RESULT(NAME, V, E)` — Defines a result type named `result_NAME`, containing either a value of type `V` or an error of type `E`.
-- `DEFINE_RESULT_VOID(NAME, E)` — Defines a result type without a success value, essentially representing success or an error.
-- `result_NAME.is_ok` — Checks whether the operation succeeded.
-- `result_NAME.data.value` — Retrieves the successful value.
-- `result_NAME.data.error` — Retrieves the error.
-- `RESULT_OK(T, VALUE)` — Constructs a result containing a value.
-- `RESULT_ERR(T, ERROR)` — Constructs a result containing an error.
-- `RESULT_VOID_OK(T)` — Constructs a successful result without a value.
-- `RESULT_VOID_ERR(T, ERROR)` — Constructs a void result containing an error.
-
-### 3. Stack
-
-A dynamically allocated, typed stack implementation following the Last-In, First-Out (LIFO) principle, located in `stack.h`.
-
-Provides a generic stack implementation with automatic capacity growth, manual memory management, and explicit error handling through the Result and Option types.
-
-**Usage:**
-
-- `STACK_DEFINE(NAME, T)` — Defines a stack type named `stack_NAME` storing elements of type `T`, along with its associated functions.
-- `stack_NAME_create()` — Creates and initializes a new stack with an initial capacity of 16 elements.
-- `stack_NAME_destroy(&stack)` — Releases the stack's allocated memory and resets its fields.
-- `stack_NAME_push(&stack, VALUE)` — Pushes an element onto the top of the stack, automatically doubling its capacity when necessary.
-- `stack_NAME_pop(&stack)` — Removes and returns the top element as an option. Returns `OPTION_NONE` if the stack is empty.
-- `stack_NAME_peek(&stack)` — Returns the top element without removing it. Returns `OPTION_NONE` if the stack is empty.
-- `stack_NAME_clear(&stack)` — Removes all elements without releasing allocated memory.
-- `stack_NAME_resize(&stack)` — Doubles the stack's current capacity.
-- `stack_NAME_reserve(&stack, CAPACITY)` — Ensures that the stack has at least the requested capacity.
-- `stack_NAME_pack(&stack)` — Reduces the allocated capacity to match the current number of elements. Releases the allocation if the stack is empty.
-- `stack_NAME.size` — Stores the number of elements currently in the stack.
-- `stack_NAME.capacity` — Stores the number of elements the stack can hold without reallocating.
-- `stack_NAME.data` — Pointer to the stack's internal element buffer.
-
-**Error Handling:**
-
-Stack operations that may require memory allocation return a Result:
-
-- `STACK_ERROR_ALLOCATION` — Memory allocation or reallocation failed.
-- `STACK_ERROR_OVERFLOW` — The requested allocation size exceeds the maximum representable size.
-
-`push`, `resize`, `reserve`, and `pack` return a Result indicating success or failure. `create` returns a Result containing either the initialized stack or an error.
-
-Operations that retrieve elements (`peek` and `pop`) return an Option, allowing callers to explicitly check whether the stack contains an element before accessing its value.
-
-**Example:**
-
-```c
-STACK_DEFINE(int, int)
-
-int main(void) {
-    result_stack_int result = stack_int_create();
-    if (!result.is_ok)
-        return 1;
-
-    stack_int stack = result.data.value;
-
-    stack_int_push(&stack, 10);
-    stack_int_push(&stack, 20);
-    stack_int_push(&stack, 30);
-
-    option_int top = stack_int_peek(&stack);
-    if (top.is_present)
-        printf("Top: %d\\n", top.value);
-
-    option_int value = stack_int_pop(&stack);
-    if (value.is_present)
-        printf("Popped: %d\\n", value.value);
-
-    stack_int_destroy(&stack);
-    return 0;
-}
-```
-
-**Notes:**
-
-- All generated functions are `static inline`.
-- The stack stores elements by value.
-- The caller is responsible for managing the stack's lifetime.
-- The initial capacity is defined by `STACK_STARTING_CAPACITY` (16).
-- Automatic capacity growth uses `STACK_RESIZE_FACTOR` (2).
-- The implementation is header-only.
+Status: Work in Progress
 
 ---
 
-## Work in Progress
+Working Features
 
-### Data Structures
+1. Option ("option.h")
 
-Planned implementations:
+A generic wrapper for optional values, allowing callers to explicitly check whether a value is present.
 
-- [ ] Vector
+- "DEFINE_OPTION(NAME, T)" — Defines an option type.
+- "OPTION_SOME(T, VALUE)" / "OPTION_NONE(T)" — Creates a present or empty option.
+- ".is_present" / ".value" — Checks and accesses the contained value.
+
+2. Result ("result.h")
+
+A generic wrapper for operations that can succeed or fail, containing either a value or an error.
+
+- "DEFINE_RESULT(NAME, V, E)" — Defines a result type.
+- "DEFINE_RESULT_VOID(NAME, E)" — Defines a result without a success value.
+- "RESULT_OK(T, VALUE)" / "RESULT_ERR(T, ERROR)" — Constructs a result.
+- ".is_ok" / ".data.value" / ".data.error" — Checks and accesses the result.
+
+3. Stack ("stack.h")
+
+A dynamically allocated, typed LIFO stack with automatic capacity growth and explicit error handling.
+
+- "STACK_DEFINE(NAME, T)" — Defines a stack type and its associated functions.
+- "stack_NAME_create()" / "stack_NAME_destroy()" — Creates and destroys a stack.
+- "stack_NAME_push()" / "stack_NAME_pop()" — Adds and removes elements.
+- "stack_NAME_peek()" — Retrieves the top element without removing it.
+- "stack_NAME_clear()" / "stack_NAME_reserve()" / "stack_NAME_pack()" — Manages stack storage.
+
+Operations use Option for potentially missing elements and Result for allocation errors ("STACK_ERROR_ALLOCATION", "STACK_ERROR_OVERFLOW").
+
+4. Vector ("vector.h")
+
+A dynamically allocated, typed array supporting indexed access, insertion, removal, and automatic capacity growth.
+
+- "VECTOR_DEFINE(NAME, T)" — Defines a vector type and its associated functions.
+- "vector_NAME_create()" / "vector_NAME_destroy()" — Creates and destroys a vector.
+- "vector_NAME_push()" / "vector_NAME_pop()" — Appends and removes the last element.
+- "vector_NAME_get()" / "vector_NAME_set()" — Retrieves or replaces an element at an index.
+- "vector_NAME_insert()" / "vector_NAME_remove()" — Inserts or removes an element at a specified index.
+- "vector_NAME_clear()" — Removes all elements without releasing allocated memory.
+- "vector_NAME_resize()" — Doubles the current capacity.
+- "vector_NAME_reserve()" — Ensures a minimum capacity.
+- "vector_NAME_pack()" — Reduces capacity to match the current size.
+- ".data" / ".size" / ".capacity" — Accesses the internal buffer, element count, and allocated capacity.
+
+Operations use Option for potentially missing elements and Result for errors ("VECTOR_ERROR_ALLOCATION", "VECTOR_ERROR_OVERFLOW", "VECTOR_ERROR_INDEX_OOB").
+
+---
+
+Notes
+
+- Header-only implementation.
+- Generated functions are "static inline".
+- Generic types are generated through macros.
+- Elements are stored by value.
+- Memory management is handled explicitly by the caller.
+
+Planned Features
+
 - [ ] Queue
 - [ ] Deque
 - [ ] Linked List
